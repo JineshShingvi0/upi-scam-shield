@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     SUPABASE_URL: str
     SUPABASE_PUBLISHABLE_KEY: str
+    GOOGLE_CLIENT_ID: str = ""
     REDIS_URL: str = "redis://localhost:6379/0"
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"

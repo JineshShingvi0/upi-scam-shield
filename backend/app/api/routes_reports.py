@@ -15,12 +15,14 @@ router = APIRouter(prefix="/api", tags=["Community & Dashboard"])
 
 @router.get("/config/public")
 def public_frontend_config():
-    """Safely exposes public Supabase Auth settings for the browser client."""
+    """Safely exposes public Supabase & Google Sign-In settings for the browser client."""
     settings = get_settings()
     return {
         "supabase_url": settings.SUPABASE_URL,
         "supabase_publishable_key": settings.SUPABASE_PUBLISHABLE_KEY,
+        "google_client_id": settings.GOOGLE_CLIENT_ID,
     }
+
 
 
 @router.post("/reports")

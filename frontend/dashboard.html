@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Scam Pattern Dashboard — UPI Scam Shield</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: "class" };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="min-h-screen bg-slate-50 dark:bg-[#09090b] text-slate-900 dark:text-zinc-100 cyber-bg">
+
+  <!-- Sticky Glassmorphic Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-[#09090b]/80 glass-nav">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span class="block text-sm sm:text-base font-extrabold tracking-tight leading-none font-display">UPI Scam Shield</span>
+          <span class="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mt-0.5">Community Intelligence</span>
+        </div>
+      </a>
+
+      <nav class="hidden sm:flex items-center p-1 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800">
+        <a href="/" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+          <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+          Scanner
+        </a>
+        <a href="/dashboard" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-sm">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-emerald-500"></i>
+          Live Dashboard
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a href="/" title="Scanner"
+          class="sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200">
+          <i data-lucide="scan-line" class="w-4 h-4"></i>
+        </a>
+        <button id="themeToggleBtn"
+          class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <div id="authContainer"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-7 sm:py-9 space-y-6">
+
+    <!-- Header Row -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Live Scam Pattern Dashboard</h1>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 mt-0.5">Community reports synced across Supabase Postgres & Redis hot reputation cache.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="lastUpdatedText" class="text-xs font-mono text-slate-500 dark:text-zinc-400">Loading...</span>
+        <button id="refreshDashBtn"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 transition-all">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Grid -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111116] border border-slate-200/90 dark:border-zinc-800/90 shadow-sm">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Total Scans</p>
+          <span class="p-1.5 rounded-lg bg-sky-500/10 text-sky-500"><i data-lucide="activity" class="w-4 h-4"></i></span>
+        </div>
+        <p id="statTotalScans" class="text-2xl sm:text-3xl font-black font-display mt-2">0</p>
+      </div>
+      <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111116] border border-slate-200/90 dark:border-zinc-800/90 shadow-sm">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-slate-500 dark:text-zinc-400">High-Risk Blocked</p>
+          <span class="p-1.5 rounded-lg bg-rose-500/10 text-rose-500"><i data-lucide="shield-alert" class="w-4 h-4"></i></span>
+        </div>
+        <p id="statHighRisk" class="text-2xl sm:text-3xl font-black font-display text-rose-600 dark:text-rose-400 mt-2">0</p>
+      </div>
+      <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111116] border border-slate-200/90 dark:border-zinc-800/90 shadow-sm">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Community Reports</p>
+          <span class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500"><i data-lucide="users" class="w-4 h-4"></i></span>
+        </div>
+        <p id="statTotalReports" class="text-2xl sm:text-3xl font-black font-display text-emerald-600 dark:text-emerald-400 mt-2">0</p>
+      </div>
+      <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111116] border border-slate-200/90 dark:border-zinc-800/90 shadow-sm">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Flagged Handles</p>
+          <span class="p-1.5 rounded-lg bg-amber-500/10 text-amber-500"><i data-lucide="at-sign" class="w-4 h-4"></i></span>
+        </div>
+        <p id="statUniqueHandles" class="text-2xl sm:text-3xl font-black font-display text-amber-600 dark:text-amber-400 mt-2">0</p>
+      </div>
+    </section>
+
+    <!-- Chart + Report Form -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#111116] border border-slate-200/90 dark:border-zinc-800/90 shadow-sm">
+        <h3 class="text-base font-bold mb-4">Top Reported Scam Categories</h3>
+        <div class="h-64">
+          <canvas id="scamTypesChart"></canvas>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#111116] border border-slate-200/90 dark:border-zinc-800/90 shadow-sm space-y-3.5">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="flag" class="w-4 h-4 text-rose-500"></i> Report a Scam Handle
+        </h3>
+
+        <div id="dashAuthBanner" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs space-y-2.5">
+          <p class="text-amber-800 dark:text-amber-200 font-medium">Sign in with Google to publish a verified report.</p>
+          <div id="dashGoogleSlot"></div>
+        </div>
+
+        <form id="dashReportForm" class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="dashEntityType" class="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-xs sm:text-sm">
+              <option value="upi_id">UPI ID</option>
+              <option value="phone">Phone</option>
+              <option value="url">URL</option>
+            </select>
+            <select id="dashScamType" class="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-xs sm:text-sm">
+              <option value="fake_kyc">Fake KYC</option>
+              <option value="refund_qr_trap">Refund QR Trap</option>
+              <option value="collect_request_fraud">Collect Fraud</option>
+              <option value="mistaken_transfer">Mistaken Transfer</option>
+              <option value="lottery_cashback">Lottery / Job</option>
+              <option value="generic_scam">Other</option>
+            </select>
+          </div>
+          <input id="dashEntityValue" required type="text" placeholder="e.g. sbi-kyc-update@ybl"
+            class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-sm font-mono" />
+          <input id="dashAmount" type="number" min="0" step="0.01" placeholder="Amount ₹ (optional)"
+            class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-sm" />
+          <textarea id="dashSampleText" rows="2" placeholder="Short description or SMS snippet (optional)"
+            class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-sm"></textarea>
+          <p id="dashReportFeedback" class="text-xs"></p>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition-colors">
+            Publish to Live Shield
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Searchable Flagged Handles Table -->
+    <section class="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#111116] border border-slate-200/90 dark:border-zinc-800/90 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-base font-bold">Newly Flagged UPI Handles & Numbers</h3>
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="handleSearchInput" type="text" placeholder="Filter handles or category..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              <th class="py-3 px-3">Reported Entity</th>
+              <th class="py-3 px-3">Scam Type</th>
+              <th class="py-3 px-3 text-center">Reports</th>
+              <th class="py-3 px-3">Last Seen</th>
+            </tr>
+          </thead>
+          <tbody id="recentHandlesBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/supabase-auth.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

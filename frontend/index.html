@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPI Scam Shield — Instant AI Fraud Protection</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: "class" };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="min-h-screen bg-slate-50 dark:bg-[#09090b] text-slate-900 dark:text-zinc-100 cyber-bg selection:bg-emerald-500/20">
+
+  <!-- Sticky Glassmorphic Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-[#09090b]/80 glass-nav">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <a href="/" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span class="block text-sm sm:text-base font-extrabold tracking-tight leading-none font-display">UPI Scam Shield</span>
+          <span class="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mt-0.5">Hybrid ML · Rules · Gemini 3.5</span>
+        </div>
+      </a>
+
+      <!-- Center Nav Pill -->
+      <nav class="hidden sm:flex items-center p-1 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800">
+        <a href="/" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-sm">
+          <i data-lucide="scan-line" class="w-3.5 h-3.5 text-emerald-500"></i>
+          Scanner
+        </a>
+        <a href="/dashboard" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+          Live Dashboard
+        </a>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <a href="/dashboard" title="Live Dashboard"
+          class="sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        </a>
+        <button id="themeToggleBtn"
+          class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors"
+          title="Switch light or dark theme">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <div id="authContainer"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-8 pb-16 space-y-7">
+
+    <!-- Hero -->
+    <section class="text-center space-y-3">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        Sub-1s Verdict · Hindi & English Voice · QR Debit Guard
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight">
+        Check Before You
+        <span class="bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 bg-clip-text text-transparent">Pay or Scan</span>
+      </h1>
+      <p class="text-sm sm:text-base text-slate-600 dark:text-zinc-400 max-w-xl mx-auto">
+        Verify suspicious SMS, WhatsApp messages, UPI QR codes, screenshots, or payment handles in milliseconds before approving any request.
+      </p>
+    </section>
+
+    <!-- Main Scanner Card -->
+    <section class="bg-white dark:bg-[#111116] rounded-3xl shadow-xl shadow-slate-200/60 dark:shadow-black/40 border border-slate-200/90 dark:border-zinc-800/90 p-4 sm:p-6 space-y-5">
+
+      <!-- Segmented 4-Tab Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-zinc-900/90 border border-slate-200/70 dark:border-zinc-800">
+        <button type="button" data-tab="text"
+          class="scan-tab-btn tab-active inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-300">
+          <i data-lucide="message-square-warning" class="w-4 h-4"></i>
+          <span>SMS / Text</span>
+        </button>
+        <button type="button" data-tab="qr"
+          class="scan-tab-btn inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span>QR Code</span>
+        </button>
+        <button type="button" data-tab="screenshot"
+          class="scan-tab-btn inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white">
+          <i data-lucide="image" class="w-4 h-4"></i>
+          <span>Screenshot</span>
+        </button>
+        <button type="button" data-tab="upi"
+          class="scan-tab-btn inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white">
+          <i data-lucide="at-sign" class="w-4 h-4"></i>
+          <span>UPI ID</span>
+        </button>
+      </div>
+
+      <!-- Panel 1: SMS / Text -->
+      <form id="formText">
+        <div id="panel-text" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="inputText" class="text-sm font-semibold text-slate-800 dark:text-zinc-200">
+              Message or Call Transcript
+            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" id="clearTextBtn"
+                class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-white">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i> Clear
+              </button>
+              <button type="button" id="voiceInputBtn"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 hover:border-emerald-500/60 transition-colors">
+                <i data-lucide="mic" class="w-3.5 h-3.5 text-emerald-500"></i>
+                <span>Speak Message</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="relative">
+            <textarea id="inputText" rows="4"
+              placeholder="Paste the SMS, WhatsApp forward, or what the caller told you... (Press Ctrl+Enter to scan)"
+              class="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/90 p-4 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all resize-none"></textarea>
+            <span id="charCount" class="absolute bottom-3 right-3.5 text-[11px] font-mono text-slate-400 dark:text-zinc-500">0 chars</span>
+          </div>
+          <p id="voiceStatus" class="text-xs text-slate-500 dark:text-zinc-400 empty:hidden"></p>
+
+          <!-- Quick Demo Presets -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Quick test:</span>
+            <button type="button" data-preset="meena"
+              class="preset-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/20 hover:bg-red-500/15 transition-colors">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i> Electricity + SBI-KYC
+            </button>
+            <button type="button" data-preset="mistaken"
+              class="preset-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20 hover:bg-amber-500/15 transition-colors">
+              <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Hinglish Mistaken Transfer
+            </button>
+            <button type="button" data-preset="safe"
+              class="preset-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/15 transition-colors">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Real Bank SMS
+            </button>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            <span>Scan Message Now</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Panel 2: QR Code Drag & Drop -->
+      <form id="formQr">
+        <div id="panel-qr" class="hidden space-y-4">
+          <div id="qrDropZone"
+            class="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950/70 p-6 text-center hover:border-emerald-500/70 transition-colors cursor-pointer">
+            <input id="inputQrFile" type="file" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+            <div class="space-y-2 pointer-events-none">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                <i data-lucide="qr-code" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold">Drop a UPI QR code here or click to browse</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Instantly decodes <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-zinc-800">upi://pay</code> payloads and flags refund traps</p>
+            </div>
+          </div>
+
+          <div id="qrPreviewWrap" class="hidden flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800">
+            <div class="flex items-center gap-3 min-w-0">
+              <img id="qrPreview" alt="QR preview" class="w-14 h-14 rounded-xl object-cover border border-slate-300 dark:border-zinc-700 bg-white" />
+              <div class="min-w-0">
+                <p id="qrFileName" class="text-xs font-semibold truncate"></p>
+                <p class="text-[11px] text-emerald-600 dark:text-emerald-400">Ready to decode</p>
+              </div>
+            </div>
+            <button type="button" id="clearQrBtn" class="p-2 rounded-lg text-slate-500 hover:text-red-500 hover:bg-slate-200 dark:hover:bg-zinc-800">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div>
+            <label for="inputQrContext" class="block text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-1.5">What did the sender claim? (Optional)</label>
+            <input id="inputQrContext" type="text"
+              placeholder="e.g. OLX buyer said scan this QR to receive ₹15,000 refund"
+              class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500" />
+          </div>
+
+          <button type="submit"
+            class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all">
+            <i data-lucide="scan-line" class="w-4 h-4"></i>
+            <span>Decode & Verify QR Safety</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Panel 3: Screenshot Drag & Drop -->
+      <form id="formScreenshot">
+        <div id="panel-screenshot" class="hidden space-y-4">
+          <div id="screenshotDropZone"
+            class="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950/70 p-6 text-center hover:border-emerald-500/70 transition-colors cursor-pointer">
+            <input id="inputScreenshotFile" type="file" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+            <div class="space-y-2 pointer-events-none">
+              <div class="w-11 h-11 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center mx-auto">
+                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold">Drop a payment or SMS screenshot here</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Runs fast local OCR + QR extraction, plus optional Gemini 3.5 visual check</p>
+            </div>
+          </div>
+
+          <div id="screenshotPreviewWrap" class="hidden flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800">
+            <div class="flex items-center gap-3 min-w-0">
+              <img id="screenshotPreview" alt="Screenshot preview" class="w-14 h-14 rounded-xl object-cover border border-slate-300 dark:border-zinc-700" />
+              <div class="min-w-0">
+                <p id="screenshotFileName" class="text-xs font-semibold truncate"></p>
+                <p class="text-[11px] text-sky-600 dark:text-sky-400">Ready for OCR & scan</p>
+              </div>
+            </div>
+            <button type="button" id="clearScreenshotBtn" class="p-2 rounded-lg text-slate-500 hover:text-red-500 hover:bg-slate-200 dark:hover:bg-zinc-800">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div>
+            <label for="inputScreenshotContext" class="block text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-1.5">Extra Context (Optional)</label>
+            <input id="inputScreenshotContext" type="text"
+              placeholder="e.g. Caller claiming to be SBI customer care asking to tap Pay"
+              class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500" />
+          </div>
+
+          <button type="submit"
+            class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all">
+            <i data-lucide="scan-search" class="w-4 h-4"></i>
+            <span>Scan Screenshot</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Panel 4: UPI ID Check -->
+      <form id="formUpi">
+        <div id="panel-upi" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="inputUpiId" class="block text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-1.5">UPI Handle / VPA *</label>
+              <input id="inputUpiId" type="text" placeholder="e.g. sbi-kyc-update@ybl"
+                class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="inputPayeeName" class="block text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-1.5">Displayed Merchant / Payee Name</label>
+              <input id="inputPayeeName" type="text" placeholder="e.g. SBI KYC Update Desk"
+                class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="inputAmount" class="block text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-1.5">Amount (₹)</label>
+              <input id="inputAmount" type="number" min="0" step="0.01" placeholder="e.g. 4999"
+                class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="inputUpiNote" class="block text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-1.5">Payment Note / Reason</label>
+              <input id="inputUpiNote" type="text" placeholder="e.g. Refund cashback verification"
+                class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500" />
+            </div>
+          </div>
+          <button type="submit"
+            class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all">
+            <i data-lucide="search-check" class="w-4 h-4"></i>
+            <span>Verify UPI Handle</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Loader & Inline Error -->
+      <div id="scanLoader" class="hidden flex items-center justify-center gap-2.5 py-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+        <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+        <span>Running Rules, ML Classifier & Redis Reputation check...</span>
+      </div>
+      <div id="scanError" class="hidden flex items-center gap-2.5 rounded-2xl p-3.5 bg-red-500/10 border border-red-500/30 text-sm text-red-700 dark:text-red-300">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+        <span id="scanErrorText"></span>
+      </div>
+    </section>
+
+    <!-- Verdict Result Card -->
+    <section id="resultSection" class="hidden bg-white dark:bg-[#111116] rounded-3xl shadow-xl shadow-slate-200/60 dark:shadow-black/40 border border-slate-200/90 dark:border-zinc-800/90 p-5 sm:p-7 space-y-6">
+
+      <!-- Top Verdict Row with Radial SVG Risk Gauge -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div class="flex items-center gap-4">
+          <!-- Animated Radial SVG Gauge -->
+          <div class="relative w-24 h-24 shrink-0">
+            <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" stroke-width="8" fill="none" class="stroke-slate-200 dark:stroke-zinc-800" />
+              <circle id="riskGaugeCircle" cx="50" cy="50" r="42" stroke-width="8" fill="none" stroke-linecap="round"
+                stroke-dasharray="263.89" stroke-dashoffset="263.89" class="gauge-ring stroke-emerald-500" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="riskScoreNum" class="text-2xl font-black font-display leading-none">0</span>
+              <span class="text-[10px] font-semibold uppercase text-slate-400 dark:text-zinc-500 mt-0.5">/ 100</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <span id="riskBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold"></span>
+            <h2 id="scamLabel" class="text-xl sm:text-2xl font-extrabold tracking-tight"></h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="latencyBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-xs font-mono text-slate-600 dark:text-zinc-300"></span>
+              <span id="cacheBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-medium"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Copy Family Warning Button -->
+        <button type="button" id="copyAlertBtn"
+          class="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Copy Warning</span>
+        </button>
+      </div>
+
+      <!-- Explainable Score Breakdown -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-zinc-800 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-500 dark:text-zinc-400">Rules Engine</span>
+            <span id="ruleScoreVal" class="font-mono font-bold">0/100</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+            <div id="ruleScoreBar" class="h-full rounded-full bg-sky-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-zinc-800 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-500 dark:text-zinc-400">ML Classifier</span>
+            <span id="mlScoreVal" class="font-mono font-bold">0/100</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+            <div id="mlScoreBar" class="h-full rounded-full bg-indigo-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-zinc-800 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-500 dark:text-zinc-400">Community Boost</span>
+            <span id="communityBoostVal" class="font-mono font-bold">+0</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+            <div id="communityBoostBar" class="h-full rounded-full bg-rose-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clear Action Banner (English + Hindi + Voice) -->
+      <div id="actionBanner" class="rounded-2xl p-4 sm:p-5 border space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="shield" class="w-3.5 h-3.5"></i> Recommended Action
+          </span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="speakEnBtn"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/90 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-emerald-500 transition-colors">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-500"></i> English
+            </button>
+            <button type="button" id="speakHiBtn"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/90 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-emerald-500 transition-colors">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-500"></i> हिंदी सुनें
+            </button>
+            <button type="button" id="stopSpeakBtn" title="Stop audio"
+              class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/90 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:text-red-500 transition-colors">
+              <i data-lucide="square" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <p id="enActionText" class="text-sm sm:text-base font-bold leading-snug"></p>
+            <p id="enExplanationText" class="text-xs sm:text-sm text-slate-700 dark:text-zinc-300 leading-relaxed"></p>
+          </div>
+          <div class="space-y-1.5 md:border-l md:border-slate-300/70 dark:md:border-zinc-700/70 md:pl-4">
+            <p id="hiActionText" class="text-sm sm:text-base font-bold leading-snug"></p>
+            <p id="hiExplanationText" class="text-xs sm:text-sm text-slate-700 dark:text-zinc-300 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decoded QR Box -->
+      <div id="qrDecodedBox" class="hidden rounded-2xl p-4 bg-slate-50 dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 space-y-2.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
+          <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Decoded UPI QR Payload
+        </h4>
+        <div id="qrDecodedContent"></div>
+      </div>
+
+      <!-- Red Flags -->
+      <div class="space-y-2.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Detected Signals & Red Flags</h4>
+        <ul id="redFlagsList" class="space-y-2"></ul>
+      </div>
+
+      <!-- ML Triggers -->
+      <div id="mlTriggersBox" class="hidden space-y-2">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">ML Model Trigger Keywords</h4>
+        <div id="mlTriggersList" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Gemini 3.5 Flash-Lite Deep AI Panel -->
+      <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-violet-500/10 via-indigo-500/5 to-transparent border border-violet-500/25 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <h4 class="text-sm font-bold text-violet-900 dark:text-violet-200 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4 text-violet-500"></i>
+              Deep AI Verification (Gemini 3.5 Flash-Lite)
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-zinc-400">Inspects subtle Hinglish persuasion tactics & visual screenshot cues asynchronously.</p>
+          </div>
+          <button type="button" id="runDeepAiBtn"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-violet-600 hover:bg-violet-500 shadow-md shadow-violet-600/20 transition-all">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Analyze with Gemini</span>
+          </button>
+        </div>
+        <div id="deepAiLoader" class="hidden flex items-center gap-2 text-xs font-semibold text-violet-700 dark:text-violet-300">
+          <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+          <span>Consulting Gemini 3.5 Flash-Lite...</span>
+        </div>
+        <div id="deepAiResultBox" class="hidden"></div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-zinc-800">
+        <button type="button" id="openReportBtn"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 shadow-md shadow-rose-600/20 transition-all">
+          <i data-lucide="flag" class="w-4 h-4"></i>
+          <span>Report This UPI ID</span>
+        </button>
+        <button type="button" id="openFpBtn"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors">
+          <i data-lucide="scale" class="w-3.5 h-3.5"></i>
+          <span>Flag False Positive</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Community Report Modal -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#111116] rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-zinc-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold flex items-center gap-2">
+          <i data-lucide="flag" class="w-5 h-5 text-rose-500"></i> Report Scam Handle
+        </h3>
+        <button id="closeReportModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="reportAuthWarning" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs space-y-2.5">
+        <p class="text-amber-800 dark:text-amber-200 font-medium">Sign in with Google to verify your report and protect other users in real time.</p>
+        <div id="reportGoogleSlot"></div>
+      </div>
+
+      <form id="reportForm" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Entity Type</label>
+            <select id="reportEntityType" class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-sm">
+              <option value="upi_id">UPI ID</option>
+              <option value="phone">Phone Number</option>
+              <option value="url">Scam Link</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Category</label>
+            <select id="reportScamType" class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-sm">
+              <option value="fake_kyc">Fake KYC / Utility</option>
+              <option value="refund_qr_trap">Refund QR Trap</option>
+              <option value="collect_request_fraud">Collect Request Fraud</option>
+              <option value="mistaken_transfer">Mistaken Transfer</option>
+              <option value="lottery_cashback">Lottery / Job Scam</option>
+              <option value="generic_scam">Other UPI Scam</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">UPI ID / Phone / URL *</label>
+          <input id="reportEntityValue" required type="text" placeholder="e.g. sbi-kyc-update@ybl"
+            class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Amount Demanded (₹, optional)</label>
+          <input id="reportAmount" type="number" min="0" step="0.01" placeholder="e.g. 4999"
+            class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Sample Message (optional)</label>
+          <textarea id="reportSampleText" rows="2"
+            class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-2.5 text-sm"></textarea>
+        </div>
+        <p id="reportFeedback" class="text-xs"></p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition-colors">
+          Publish Community Report
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- False Positive Review Modal -->
+  <div id="fpModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#111116] rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-zinc-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold flex items-center gap-2">
+          <i data-lucide="scale" class="w-5 h-5 text-emerald-500"></i> False-Positive Review
+        </h3>
+        <button id="closeFpModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="fpForm" class="space-y-3">
+        <p class="text-xs text-slate-600 dark:text-zinc-400">Help calibrate our ML model and rules by explaining why this verdict felt inaccurate.</p>
+        <textarea id="fpNote" required minlength="5" rows="3" placeholder="e.g. This was a genuine payment request from my local grocery shop..."
+          class="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3 text-sm"></textarea>
+        <p id="fpFeedback" class="text-xs"></p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-colors">
+          Submit Review
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/supabase-auth.js"></script>
+  <script src="/js/voice.js"></script>
+  <script src="/js/scanner.js"></script>
+</body>
+</html>

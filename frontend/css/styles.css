@@ -1,0 +1,114 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap");
+
+:root {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+code, .font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Subtle fintech cybersecurity background grid + radial glow */
+.cyber-bg {
+  background-image:
+    radial-gradient(circle at 50% -10%, rgba(16, 185, 129, 0.12), transparent 48%),
+    radial-gradient(circle at 85% 15%, rgba(14, 165, 233, 0.08), transparent 40%);
+}
+
+.dark .cyber-bg {
+  background-image:
+    radial-gradient(circle at 50% -10%, rgba(16, 185, 129, 0.16), transparent 50%),
+    radial-gradient(circle at 85% 12%, rgba(56, 189, 248, 0.1), transparent 42%);
+}
+
+.glass-nav {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Segmented Tabs */
+.scan-tab-btn {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.scan-tab-btn.tab-active {
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px -2px rgba(16, 185, 129, 0.38);
+}
+
+/* Custom Google Sign-In button with invisible native GSI layer */
+.gsi-custom-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.gsi-overlay-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0.0001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.gsi-overlay-layer > div,
+.gsi-overlay-layer iframe {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 200px !important;
+  transform: scale(1.35);
+  cursor: pointer !important;
+}
+
+/* Drag & Drop Upload Zone */
+.dropzone-active {
+  border-color: #10b981 !important;
+  background-color: rgba(16, 185, 129, 0.08) !important;
+}
+
+/* Radial Risk Gauge Animation */
+.gauge-ring {
+  transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease;
+}
+
+/* Voice Recording Pulse */
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.voice-recording {
+  animation: pulse-ring 1.3s infinite;
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  border-color: #dc2626 !important;
+}
+
+/* Toast Entrance */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.toast-item {
+  animation: toast-in 0.22s ease-out forwards;
+}
