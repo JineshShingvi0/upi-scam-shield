@@ -1,7 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from app.core.auth import get_current_user
 from app.core.config import get_settings
-from app.core.redis_client import check_rate_limit, record_community_report_in_redis
+from app.core.redis_client import (
+    check_rate_limit,
+    get_cached_dashboard_stats,
+    record_community_report_in_redis,
+    set_cached_dashboard_stats,
+)
 from app.repositories.scam_repo import (
     can_user_flag_scan,
     ensure_profile,
@@ -49,12 +54,12 @@ def submit_community_report(
         entity_type=payload.entity_type,
         scam_type=payload.scam_type,
     )
-    request.app.state.orchestrator.register_reported_handle(
-    entity_value=saved["entity_value"],
-    scam_type=saved["scam_type"],
-    report_count=saved["report_count"],
-)
 
+    request.app.state.orchestrator.register_reported_handle(
+        entity_value=saved["entity_value"],
+        scam_type=saved["scam_type"],
+        report_count=saved["report_count"],
+    )
 
     return {"status": "reported", "data": saved}
 
@@ -76,7 +81,6 @@ def live_dashboard_stats(request: Request):
     return stats
 
 
-
 @router.post("/review/false-positive")
 def submit_false_positive(
     payload: FalsePositiveRequest,
@@ -85,7 +89,6 @@ def submit_false_positive(
     if not check_rate_limit(f"fp:{user['id']}", limit=10, window_seconds=60):
         raise HTTPException(status_code=429, detail="Too many review submissions. Try again later.")
 
-    # Ownership check prevents ID-swap attacks against another user's scan_log_id
     if payload.scan_log_id is not None and not can_user_flag_scan(payload.scan_log_id, user["id"]):
         raise HTTPException(status_code=403, detail="You can only flag your own scan records.")
 
