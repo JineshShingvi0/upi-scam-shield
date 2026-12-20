@@ -144,9 +144,10 @@ app.include_router(scan_router)
 app.include_router(reports_router)
 
 
-@app.get("/api/health", tags=["Health"])
+@app.api_route("/api/health", methods=["GET", "HEAD"], tags=["Health"])
 def health_check():
     return {"status": "ok", "service": "upi-scam-shield"}
+
 
 FAVICON_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
