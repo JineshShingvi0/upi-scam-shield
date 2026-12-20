@@ -183,3 +183,9 @@ if (FRONTEND_DIR / "css").exists():
     app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
 if (FRONTEND_DIR / "js").exists():
     app.mount("/js", StaticFiles(directory=FRONTEND_DIR / "js"), name="js")
+if (FRONTEND_DIR / "css").exists():
+    app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
+if (FRONTEND_DIR / "js").exists():
+    app.mount("/js", StaticFiles(directory=FRONTEND_DIR / "js"), name="js")
+if (FRONTEND_DIR / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIR / "assets"), name="assets")
