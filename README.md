@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="UPI Scam Shield Banner" width="100%" />
+  <img src="/userdata/administrator/upi-scam-shield/docs/assets/ banner.png" alt="UPI Scam Shield Banner" width="100%" />
 </p>
 
 <p align="center">
