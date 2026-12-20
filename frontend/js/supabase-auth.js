@@ -271,3 +271,15 @@ document.addEventListener("DOMContentLoaded", () => {
   window.AuthState.init();
   if (window.lucide) window.lucide.createIcons();
 });
+
+document.addEventListener("DOMContentLoaded", () => {
+  window.ThemeManager.init();
+  window.AuthState.init();
+  if (window.lucide) window.lucide.createIcons();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+});

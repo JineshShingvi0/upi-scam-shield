@@ -178,6 +178,25 @@ def serve_dashboard():
         return FileResponse(dash_file)
     return {"message": "Dashboard not found."}
 
+@app.get("/manifest.json", include_in_schema=False)
+def serve_manifest():
+    manifest_file = FRONTEND_DIR / "manifest.json"
+    if manifest_file.exists():
+        return FileResponse(manifest_file, media_type="application/manifest+json")
+    return JSONResponse(status_code=404, content={"detail": "Manifest not found"})
+
+
+@app.get("/sw.js", include_in_schema=False)
+def serve_service_worker():
+    sw_file = FRONTEND_DIR / "sw.js"
+    if sw_file.exists():
+        return FileResponse(
+            sw_file,
+            media_type="application/javascript",
+            headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+        )
+    return JSONResponse(status_code=404, content={"detail": "Service worker not found"})
+
 
 if (FRONTEND_DIR / "css").exists():
     app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
