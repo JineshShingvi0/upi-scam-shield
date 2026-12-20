@@ -1,15 +1,19 @@
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
-class TextScanRequest(BaseModel):
+class StrictRequestModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class TextScanRequest(StrictRequestModel):
     text: str = Field(..., min_length=2, max_length=4000)
 
 
-class UpiScanRequest(BaseModel):
+class UpiScanRequest(StrictRequestModel):
     upi_id: str = Field(..., min_length=3, max_length=120)
     payee_name: str = Field(default="", max_length=120)
-    amount: float | None = Field(default=None, ge=0)
+    amount: float | None = Field(default=None, ge=0, le=10000000)
     note: str = Field(default="", max_length=500)
 
 
@@ -53,14 +57,14 @@ class DeepAIResult(BaseModel):
     confidence_note: str
 
 
-class DeepAITextRequest(BaseModel):
+class DeepAITextRequest(StrictRequestModel):
     text: str = Field(..., min_length=2, max_length=4000)
-    upi_id: str = ""
-    rule_score: int = 0
-    ml_score: int = 0
+    upi_id: str = Field(default="", max_length=120)
+    rule_score: int = Field(default=0, ge=0, le=100)
+    ml_score: int = Field(default=0, ge=0, le=100)
 
 
-class CommunityReportRequest(BaseModel):
+class CommunityReportRequest(StrictRequestModel):
     entity_type: Literal["upi_id", "phone", "url"] = "upi_id"
     entity_value: str = Field(..., min_length=3, max_length=200)
     scam_type: Literal[
@@ -72,9 +76,9 @@ class CommunityReportRequest(BaseModel):
         "generic_scam",
     ]
     sample_text: str = Field(default="", max_length=1500)
-    amount: float | None = Field(default=None, ge=0)
+    amount: float | None = Field(default=None, ge=0, le=10000000)
 
 
-class FalsePositiveRequest(BaseModel):
-    scan_log_id: int | None = None
+class FalsePositiveRequest(StrictRequestModel):
+    scan_log_id: int | None = Field(default=None, ge=1)
     user_note: str = Field(..., min_length=5, max_length=1000)

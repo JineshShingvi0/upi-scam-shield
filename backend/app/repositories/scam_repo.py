@@ -203,3 +203,96 @@ def insert_false_positive_review(scan_log_id: int | None, user_id: str | None, u
             row = cur.fetchone()
         conn.commit()
         return row["id"]
+
+def can_user_flag_scan(scan_log_id: int, user_id: str) -> bool:
+    """Prevents IDOR / ID-swap: allows flagging only your own scans or anonymous scans."""
+    with get_db_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT user_id FROM public.scan_logs WHERE id = %s LIMIT 1;",
+                (scan_log_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return False
+            owner = row["user_id"]
+            return owner is None or str(owner) == str(user_id)
+
+def fetch_all_reported_entities() -> dict[str, dict]:
+    """Warm-loads known scam handles into memory once at server boot."""
+    try:
+        with get_db_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT entity_value, report_count, top_scam_type, last_seen_at
+                    FROM public.reported_entities
+                    WHERE status != 'false_positive';
+                    """
+                )
+                return {
+                    row["entity_value"].lower(): {
+                        "report_count": row["report_count"],
+                        "scam_type": row["top_scam_type"],
+                        "last_seen": row["last_seen_at"].isoformat(),
+                    }
+                    for row in cur.fetchall()
+                }
+    except Exception:
+        return {}
+
+
+def get_dashboard_stats_from_db() -> dict:
+    with get_db_conn() as conn:
+        with conn.cursor() as cur:
+            # Combined single query for all 4 KPI totals (saves 3 network round-trips)
+            cur.execute(
+                """
+                SELECT
+                  (SELECT count(*) FROM public.scan_logs) AS total_scans,
+                  (SELECT count(*) FROM public.scan_logs WHERE risk_score >= 70) AS high_risk_scans,
+                  (SELECT count(*) FROM public.community_reports) AS total_reports,
+                  (SELECT count(*) FROM public.reported_entities) AS unique_handles;
+                """
+            )
+            counts = cur.fetchone()
+
+            cur.execute(
+                """
+                SELECT scam_type, count(*) AS count
+                FROM public.community_reports
+                GROUP BY scam_type
+                ORDER BY count DESC
+                LIMIT 6;
+                """
+            )
+            top_scam_types = cur.fetchall()
+
+            cur.execute(
+                """
+                SELECT entity_value, entity_type, top_scam_type AS scam_type, report_count, last_seen_at
+                FROM public.reported_entities
+                WHERE status != 'false_positive'
+                ORDER BY last_seen_at DESC
+                LIMIT 15;
+                """
+            )
+            recent_handles = [
+                {
+                    "entity_value": r["entity_value"],
+                    "entity_type": r["entity_type"],
+                    "scam_type": r["scam_type"],
+                    "report_count": r["report_count"],
+                    "last_seen": r["last_seen_at"].isoformat(),
+                }
+                for r in cur.fetchall()
+            ]
+
+    return {
+        "total_scans": counts["total_scans"],
+        "high_risk_scans": counts["high_risk_scans"],
+        "total_reports": counts["total_reports"],
+        "unique_handles": counts["unique_handles"],
+        "top_scam_types": top_scam_types,
+        "recent_handles": recent_handles,
+    }

@@ -1,19 +1,55 @@
 import time
+from fastapi import BackgroundTasks
 from app.core.redis_client import (
     get_cached_scan,
     get_handle_reputation,
+    invalidate_dashboard_cache,
     make_input_hash,
     set_cached_scan,
 )
-from app.repositories.scam_repo import insert_scan_log, lookup_entity_in_db
+from app.repositories.scam_repo import fetch_all_reported_entities, insert_scan_log
 from app.services.ml_classifier import MLScamClassifier
 from app.services.rule_engine import evaluate_rules
 from app.services.verdict_formatter import format_verdict
 
 
+def _persist_scan_async(
+    user_id: str | None,
+    input_type: str,
+    input_hash: str,
+    risk_score: int,
+    rule_score: int,
+    ml_score: int,
+    scam_type: str,
+    red_flags: list[dict],
+    latency_ms: int,
+) -> None:
+    insert_scan_log(
+        user_id=user_id,
+        input_type=input_type,
+        input_hash=input_hash,
+        risk_score=risk_score,
+        rule_score=rule_score,
+        ml_score=ml_score,
+        scam_type=scam_type,
+        red_flags=red_flags,
+        latency_ms=latency_ms,
+        gemini_used=False,
+    )
+    invalidate_dashboard_cache()
+
+
 class ScanOrchestrator:
     def __init__(self, ml_classifier: MLScamClassifier):
         self.ml = ml_classifier
+        # In-memory hot map of community-reported scam handles (warmed at startup)
+        self.known_handles: dict[str, dict] = fetch_all_reported_entities()
+
+    def register_reported_handle(self, entity_value: str, scam_type: str, report_count: int) -> None:
+        self.known_handles[entity_value.strip().lower()] = {
+            "report_count": report_count,
+            "scam_type": scam_type,
+        }
 
     def run_fast_scan(
         self,
@@ -26,13 +62,14 @@ class ScanOrchestrator:
         qr_payload: dict | None = None,
         user_id: str | None = None,
         use_cache: bool = True,
+        background_tasks: BackgroundTasks | None = None,
     ) -> dict:
         t0 = time.perf_counter()
 
         cache_seed = f"{text}|{upi_id}|{payee_name}|{amount}|{note}|{qr_payload.get('raw_data', '') if qr_payload else ''}"
         input_hash = make_input_hash(input_type, cache_seed)
 
-        # 1. Check Redis cache first (<5ms)
+        # 1. Check Redis cache first
         if use_cache:
             cached = get_cached_scan(input_hash)
             if cached:
@@ -40,7 +77,7 @@ class ScanOrchestrator:
                 cached["latency_ms"] = max(1, int((time.perf_counter() - t0) * 1000))
                 return cached
 
-        # 2. Deterministic Rules + Local ML Classifier
+        # 2. Deterministic Rules + Local ML Classifier (~5-15ms)
         rule_res = evaluate_rules(
             text=text,
             upi_id=upi_id,
@@ -56,13 +93,13 @@ class ScanOrchestrator:
         red_flags = list(rule_res["red_flags"])
         extracted_upis = list(rule_res["extracted_upi_ids"])
 
-        # 3. Check Community Reputation in Redis (fallback to Postgres)
+        # 3. Instant Community Reputation Check (in-memory RAM + Redis, zero Postgres wait)
         community_boost = 0
         community_scam_type = None
         candidates = list(dict.fromkeys([u for u in [upi_id.lower()] + extracted_upis if u]))
 
         for handle in candidates:
-            rep = get_handle_reputation(handle) or lookup_entity_in_db(handle)
+            rep = self.known_handles.get(handle) or get_handle_reputation(handle)
             if rep and rep["report_count"] > 0:
                 count = rep["report_count"]
                 boost = min(45, 25 + count * 5)
@@ -79,7 +116,7 @@ class ScanOrchestrator:
                 )
                 break
 
-        # 4. Score Fusion (Rules + ML + Community Reputation)
+        # 4. Score Fusion
         rule_s = rule_res["rule_score"]
         ml_s = ml_res["ml_score"]
 
@@ -99,22 +136,23 @@ class ScanOrchestrator:
         verdict = format_verdict(final_score, scam_type)
         latency_ms = max(1, int((time.perf_counter() - t0) * 1000))
 
-        # 5. Persist audit log in Supabase Postgres
-        scan_log_id = insert_scan_log(
-            user_id=user_id,
-            input_type=input_type,
-            input_hash=input_hash,
-            risk_score=final_score,
-            rule_score=rule_s,
-            ml_score=ml_s,
-            scam_type=verdict["scam_type"],
-            red_flags=red_flags,
-            latency_ms=latency_ms,
-            gemini_used=False,
-        )
+        # 5. Persist scan audit log in background so HTTP response stays <100ms
+        if background_tasks is not None:
+            background_tasks.add_task(
+                _persist_scan_async,
+                user_id,
+                input_type,
+                input_hash,
+                final_score,
+                rule_s,
+                ml_s,
+                verdict["scam_type"],
+                red_flags,
+                latency_ms,
+            )
 
         result = {
-            "scan_log_id": scan_log_id,
+            "scan_log_id": None,
             "input_type": input_type,
             "risk_score": final_score,
             "risk_level": verdict["risk_level"],
@@ -136,7 +174,6 @@ class ScanOrchestrator:
             "latency_ms": latency_ms,
         }
 
-        # Cache result for 1 hour so repeat scans return in <5ms
         if use_cache:
             set_cached_scan(input_hash, result, ttl_seconds=3600)
 

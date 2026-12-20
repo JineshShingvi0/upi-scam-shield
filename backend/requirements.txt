@@ -1,11 +1,11 @@
-fastapi==0.115.6
+fastapi==0.168.3
 uvicorn[standard]==0.34.0
-python-multipart==0.0.20
+python-multipart==0.0.37
 pydantic-settings==2.7.1
-python-dotenv==1.0.1
+python-dotenv==1.2.4
 psycopg[binary,pool]==3.2.4
 redis==5.2.1
-PyJWT[crypto]==2.10.1
+PyJWT[crypto]==2.15.1
 httpx==0.28.1
 scikit-learn==1.6.1
 joblib==1.4.2
@@ -13,4 +13,5 @@ rapidfuzz==3.12.1
 opencv-python-headless==4.11.0.86
 pyzbar==0.1.9
 rapidocr-onnxruntime==1.4.4
-google-genai>=1.0.0
+google-genai==3.12.0
+starlette==1.11.2

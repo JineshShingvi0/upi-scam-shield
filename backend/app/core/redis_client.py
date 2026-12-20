@@ -11,7 +11,12 @@ def init_redis() -> None:
     global _redis_client
     if _redis_client is None:
         settings = get_settings()
-        _redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
+        _redis_client = redis.from_url(
+            settings.REDIS_URL,
+            decode_responses=True,
+            socket_connect_timeout=1.0,
+            socket_timeout=1.0,
+        )
 
 
 def get_redis() -> redis.Redis | None:
@@ -49,8 +54,32 @@ def set_cached_scan(input_hash: str, data: dict, ttl_seconds: int = 3600) -> Non
         pass
 
 
+def get_cached_dashboard_stats() -> dict | None:
+    try:
+        r = get_redis()
+        cached = r.get("dashboard:stats:v1")
+        return json.loads(cached) if cached else None
+    except Exception:
+        return None
+
+
+def set_cached_dashboard_stats(data: dict, ttl_seconds: int = 15) -> None:
+    try:
+        r = get_redis()
+        r.set("dashboard:stats:v1", json.dumps(data), ex=ttl_seconds)
+    except Exception:
+        pass
+
+
+def invalidate_dashboard_cache() -> None:
+    try:
+        r = get_redis()
+        r.delete("dashboard:stats:v1")
+    except Exception:
+        pass
+
+
 def get_handle_reputation(entity_value: str) -> dict | None:
-    """Instant <1ms lookup of community-reported UPI IDs or phone numbers."""
     try:
         r = get_redis()
         data = r.hgetall(f"scam:handle:{entity_value.strip().lower()}")
@@ -66,7 +95,6 @@ def get_handle_reputation(entity_value: str) -> dict | None:
 
 
 def record_community_report_in_redis(entity_value: str, entity_type: str, scam_type: str) -> None:
-    """Update hot handle cache, daily scam-type leaderboard, and live ticker."""
     try:
         r = get_redis()
         now_iso = datetime.now(timezone.utc).isoformat()
@@ -74,17 +102,14 @@ def record_community_report_in_redis(entity_value: str, entity_type: str, scam_t
         norm_val = entity_value.strip().lower()
 
         pipe = r.pipeline()
-        # 1. Update handle reputation hash
         key = f"scam:handle:{norm_val}"
         pipe.hincrby(key, "report_count", 1)
         pipe.hset(key, mapping={"scam_type": scam_type, "entity_type": entity_type, "last_seen": now_iso})
 
-        # 2. Increment daily scam-type leaderboard (ZSET)
         stats_key = f"stats:scam_types:{today}"
         pipe.zincrby(stats_key, 1, scam_type)
         pipe.expire(stats_key, 86400 * 7)
 
-        # 3. Push to recent reported handles ticker (keep latest 25)
         recent_item = json.dumps({
             "entity_value": norm_val,
             "entity_type": entity_type,
@@ -93,13 +118,13 @@ def record_community_report_in_redis(entity_value: str, entity_type: str, scam_t
         })
         pipe.lpush("stats:recent_handles", recent_item)
         pipe.ltrim("stats:recent_handles", 0, 24)
+        pipe.delete("dashboard:stats:v1")
         pipe.execute()
     except Exception:
         pass
 
 
 def check_rate_limit(identifier: str, limit: int = 30, window_seconds: int = 60) -> bool:
-    """Returns True if allowed, False if rate-limited."""
     try:
         r = get_redis()
         key = f"ratelimit:{identifier}"
