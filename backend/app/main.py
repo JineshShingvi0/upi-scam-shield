@@ -37,6 +37,7 @@ CSP_POLICY = "; ".join([
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https://*.googleusercontent.com",
     f"connect-src 'self' {settings.SUPABASE_URL.rstrip('/')} https://accounts.google.com",
+    "connect-src 'self' https://potjtfgopxhnxptcqsdu.supabase.co https://accounts.google.com https://unpkg.com; "
     "frame-src https://accounts.google.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",

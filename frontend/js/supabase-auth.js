@@ -95,6 +95,13 @@ window.AuthState = {
 
       if (cfg.supabase_url && cfg.supabase_publishable_key && window.supabase) {
         this.client = window.supabase.createClient(cfg.supabase_url, cfg.supabase_publishable_key);
+        if (!window.__upiSupabaseClient) {
+              window.__upiSupabaseClient = window.supabase.createClient(
+                cfg.supabase_url,
+                cfg.supabase_publishable_key
+              );
+            }
+            this.client = window.__upiSupabaseClient;
 
         const { data } = await this.client.auth.getSession();
         this.session = data?.session || null;
