@@ -22,6 +22,12 @@ window.Toast = {
       document.body.appendChild(container);
     }
 
+    // Prevent identical stacked toasts
+    const duplicate = Array.from(container.children).find(
+      (item) => item.textContent.trim() === String(message).trim()
+    );
+    if (duplicate) return;
+
     const styles = {
       success: "bg-emerald-600 text-white border-emerald-500",
       error: "bg-red-600 text-white border-red-500",
@@ -42,35 +48,71 @@ window.Toast = {
 };
 
 window.ThemeManager = {
-  init() {
-    const saved = localStorage.getItem("upi_shield_theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const isDark = saved ? saved === "dark" : prefersDark;
-    this.apply(isDark);
+  _initialized: false,
+  _lastToggle: 0,
 
-    const btn = document.getElementById("themeToggleBtn");
-    if (btn) {
-      btn.addEventListener("click", () => {
-        const nowDark = !document.documentElement.classList.contains("dark");
-        this.apply(nowDark);
-        localStorage.setItem("upi_shield_theme", nowDark ? "dark" : "light");
-        window.dispatchEvent(new CustomEvent("themeChanged", { detail: { isDark: nowDark } }));
-      });
-    }
+  _getButton() {
+    return (
+      document.getElementById("themeToggle") ||
+      document.getElementById("themeToggleBtn") ||
+      document.getElementById("theme-toggle") ||
+      document.querySelector("[data-theme-toggle]") ||
+      Array.from(document.querySelectorAll("header button, nav button")).find((b) =>
+        /^(light|dark)$/i.test(b.textContent.trim())
+      )
+    );
   },
-  apply(isDark) {
-    document.documentElement.classList.toggle("dark", isDark);
-    const btn = document.getElementById("themeToggleBtn");
+
+  getCurrent() {
+    return localStorage.getItem("theme") || localStorage.getItem("upi_theme") || "dark";
+  },
+
+  apply(theme) {
+    const isDark = theme === "dark";
+    const root = document.documentElement;
+
+    root.classList.toggle("dark", isDark);
+    root.classList.toggle("light", !isDark);
+    root.setAttribute("data-theme", theme);
+    root.style.colorScheme = theme;
+    localStorage.setItem("theme", theme);
+    localStorage.setItem("upi_theme", theme);
+
+    const btn = this._getButton();
     if (btn) {
       btn.innerHTML = isDark
-        ? '<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i><span class="hidden sm:inline">Light</span>'
-        : '<i data-lucide="moon" class="w-4 h-4 text-slate-600"></i><span class="hidden sm:inline">Dark</span>';
+        ? '<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i><span>Light</span>'
+        : '<i data-lucide="moon" class="w-4 h-4 text-slate-700"></i><span>Dark</span>';
       if (window.lucide) window.lucide.createIcons();
+    }
+  },
+
+  toggle() {
+    const now = Date.now();
+    if (now - this._lastToggle < 150) return;
+    this._lastToggle = now;
+    const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+    this.apply(next);
+  },
+
+  init() {
+    this.apply(this.getCurrent());
+    if (this._initialized) return;
+    this._initialized = true;
+
+    const btn = this._getButton();
+    if (btn) {
+      btn.removeAttribute("onclick");
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        this.toggle();
+      });
     }
   },
 };
 
 window.AuthState = {
+  _initialized: false,
   client: null,
   session: null,
   googleClientId: "",
@@ -87,6 +129,9 @@ window.AuthState = {
   },
 
   async init() {
+    if (this._initialized) return;
+    this._initialized = true;
+
     try {
       const resp = await fetch("/api/config/public");
       if (!resp.ok) throw new Error("Failed to load public config");
@@ -94,24 +139,20 @@ window.AuthState = {
       this.googleClientId = cfg.google_client_id || "";
 
       if (cfg.supabase_url && cfg.supabase_publishable_key && window.supabase) {
-        this.client = window.supabase.createClient(cfg.supabase_url, cfg.supabase_publishable_key);
         if (!window.__upiSupabaseClient) {
-              window.__upiSupabaseClient = window.supabase.createClient(
-                cfg.supabase_url,
-                cfg.supabase_publishable_key
-              );
-            }
-            this.client = window.__upiSupabaseClient;
+          window.__upiSupabaseClient = window.supabase.createClient(
+            cfg.supabase_url,
+            cfg.supabase_publishable_key
+          );
+        }
+        this.client = window.__upiSupabaseClient;
 
         const { data } = await this.client.auth.getSession();
         this.session = data?.session || null;
 
-        this.client.auth.onAuthStateChange((event, newSession) => {
+        this.client.auth.onAuthStateChange((_event, newSession) => {
           this.session = newSession;
           this._notify();
-          if (event === "SIGNED_IN") {
-            window.Toast.show("Signed in with Google", "success");
-          }
         });
       }
     } catch (err) {
@@ -132,16 +173,14 @@ window.AuthState = {
         });
         if (error) {
           window.Toast.show("Sign-In failed: " + error.message, "error");
+        } else {
+          window.Toast.show("Signed in with Google", "success");
         }
       },
     });
     this.gsiInitialized = true;
   },
 
-  /**
-   * Renders a 100% theme-matched button with Google's official Sign-In
-   * invisibly overlaid so clicking it opens the branded 'UPI Scam Shield' flow.
-   */
   mountGoogleButton(containerEl, label = "Sign in", extraClasses = "") {
     if (!containerEl) return;
 
@@ -272,12 +311,6 @@ window.AuthState = {
     if (window.lucide) window.lucide.createIcons();
   },
 };
-
-document.addEventListener("DOMContentLoaded", () => {
-  window.ThemeManager.init();
-  window.AuthState.init();
-  if (window.lucide) window.lucide.createIcons();
-});
 
 document.addEventListener("DOMContentLoaded", () => {
   window.ThemeManager.init();

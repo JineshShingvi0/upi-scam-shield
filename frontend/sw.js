@@ -1,4 +1,5 @@
-const CACHE_NAME = "upi-scam-shield-v1";
+const CACHE_NAME = "upi-scam-shield-v2";
+
 const STATIC_ASSETS = [
   "/css/styles.css",
   "/js/supabase-auth.js",
